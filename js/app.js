@@ -56,7 +56,9 @@ function renderTasks() {
   list.setAttribute('aria-busy', 'false');
 
   for (const t of state.tasks) {
-    const li = el('li', `task${t.completed ? ' done' : ''}`);
+    // Each category gets a stable colour (6-colour palette in the CSS).
+    const colour = `c${t.category_id % 6}`;
+    const li = el('li', `task ${colour}${t.completed ? ' done' : ''}`);
     li.dataset.id = t.id;
 
     const check = el('input');
@@ -68,7 +70,7 @@ function renderTasks() {
     const body = el('div', 'task-body');
     body.append(el('p', 'task-title', t.title));
     if (t.description) body.append(el('p', 'task-desc', t.description));
-    body.append(el('span', 'badge', t.categories?.name ?? 'No category'));
+    body.append(el('span', `badge ${colour}`, t.categories?.name ?? 'No category'));
 
     const actions = el('div', 'task-actions');
     const edit = el('button', 'btn btn-ghost', 'Edit');
