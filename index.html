@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vistula Task Manager Extended</title>
+  <meta name="description" content="Task manager with categories, built with JavaScript and Supabase.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✓</span>
+      <div>
+        <h1>Task Manager <span class="muted">Extended</span></h1>
+        <p class="muted small">Vistula University · Team Project · Student ID <strong id="student-id">74026</strong></p>
+      </div>
+    </div>
+    <nav aria-label="Main">
+      <a class="btn btn-ghost" href="statistics.html" id="stats-link">Statistics →</a>
+    </nav>
+  </header>
+
+  <div id="setup-banner" class="banner" hidden role="alert">
+    <strong>Supabase is not configured yet.</strong>
+    Put your project URL and public anon key into <code>config.json</code>, then reload.
+  </div>
+
+  <main class="layout">
+    <aside class="sidebar" aria-label="Create">
+      <section class="panel">
+        <h2>New task</h2>
+        <form id="task-form" novalidate>
+          <label for="task-title">Title</label>
+          <input id="task-title" name="title" maxlength="200" required placeholder="e.g. Finish the report" autocomplete="off">
+
+          <label for="task-description">Description <span class="muted">(optional)</span></label>
+          <textarea id="task-description" name="description" rows="3" maxlength="1000" placeholder="Details…"></textarea>
+
+          <label for="task-category">Category</label>
+          <select id="task-category" name="category_id" required></select>
+
+          <button class="btn btn-primary" type="submit">Add task</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>New category</h2>
+        <form id="category-form" novalidate>
+          <label for="category-name">Name</label>
+          <div class="inline">
+            <input id="category-name" name="name" maxlength="50" required placeholder="e.g. Fitness" autocomplete="off">
+            <button class="btn btn-secondary" type="submit">Add</button>
+          </div>
+        </form>
+      </section>
+    </aside>
+
+    <section class="content" aria-label="Tasks">
+      <div class="toolbar">
+        <div class="field">
+          <label for="filter-category">Category</label>
+          <select id="filter-category"></select>
+        </div>
+        <div class="field">
+          <span class="label" id="status-label">Status</span>
+          <div class="segmented" role="group" aria-labelledby="status-label" id="filter-status">
+            <button type="button" data-status="all" aria-pressed="true">All</button>
+            <button type="button" data-status="active" aria-pressed="false">Incomplete</button>
+            <button type="button" data-status="completed" aria-pressed="false">Completed</button>
+          </div>
+        </div>
+        <p class="result-count muted" id="result-count" aria-live="polite"></p>
+      </div>
+
+      <ul id="task-list" class="task-list" aria-busy="true"></ul>
+      <p id="empty-state" class="empty" hidden>No tasks match these filters.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <details class="inspector">
+      <summary>Last REST request</summary>
+      <p><code id="last-request">No request yet</code></p>
+    </details>
+    <p class="muted small">Data lives in Supabase (PostgreSQL) · <a href="info.json">info.json</a></p>
+  </footer>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <form id="edit-form" method="dialog" novalidate>
+      <h2 id="edit-heading">Edit task</h2>
+      <label for="edit-title">Title</label>
+      <input id="edit-title" maxlength="200" required autocomplete="off">
+      <label for="edit-description">Description</label>
+      <textarea id="edit-description" rows="3" maxlength="1000"></textarea>
+      <label for="edit-category">Category</label>
+      <select id="edit-category" required></select>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" id="edit-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
