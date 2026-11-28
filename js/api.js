@@ -29,9 +29,13 @@ async function request(method, path, body) {
   const url = `${config.supabaseUrl.replace(/\/$/, '')}/rest/v1${path}`;
   const headers = {
     apikey: config.supabaseAnonKey,
-    Authorization: `Bearer ${config.supabaseAnonKey}`,
     'Content-Type': 'application/json',
   };
+  // Legacy anon keys are JWTs and go in Authorization too. The newer
+  // "sb_publishable_..." keys are not JWTs, so they travel in apikey only.
+  if (config.supabaseAnonKey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${config.supabaseAnonKey}`;
+  }
   // Ask PostgREST to return the changed row so the UI never has to guess.
   if (method === 'POST' || method === 'PATCH') headers.Prefer = 'return=representation';
 
