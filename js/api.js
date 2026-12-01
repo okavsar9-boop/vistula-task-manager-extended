@@ -70,6 +70,8 @@ async function request(method, path, body) {
 export const getCategories = () => request('GET', '/categories?select=*&order=name.asc');
 // POST /categories
 export const createCategory = (name) => request('POST', '/categories', { name });
+// PATCH /categories?id=eq.N  (returns the updated rows)
+export const updateCategory = (id, name) => request('PATCH', `/categories?id=eq.${Number(id)}`, { name });
 // DELETE /categories?id=eq.N  (returns the deleted rows; fails with 409 while tasks still use it)
 export const deleteCategory = (id) => request('DELETE', `/categories?id=eq.${Number(id)}`);
 
@@ -85,7 +87,8 @@ export function getTasks({ categoryId = 'all', status = 'all' } = {}) {
   if (categoryId !== 'all') path += `&category_id=eq.${Number(categoryId)}`;
   if (status === 'active') path += '&completed=eq.false';
   if (status === 'completed') path += '&completed=eq.true';
-  return request('GET', `${path}&order=id.desc`);
+  // Incomplete tasks first (false sorts before true), newest first inside each group.
+  return request('GET', `${path}&order=completed.asc,id.desc`);
 }
 
 // POST /tasks

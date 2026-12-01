@@ -40,6 +40,7 @@ alter table public.tasks      enable row level security;
 
 drop policy if exists "categories: anyone can read"   on public.categories;
 drop policy if exists "categories: anyone can create" on public.categories;
+drop policy if exists "categories: anyone can update" on public.categories;
 drop policy if exists "categories: anyone can delete" on public.categories;
 drop policy if exists "tasks: anyone can read"        on public.tasks;
 drop policy if exists "tasks: anyone can create"      on public.tasks;
@@ -48,8 +49,9 @@ drop policy if exists "tasks: anyone can delete"      on public.tasks;
 
 create policy "categories: anyone can read"   on public.categories for select to anon using (true);
 create policy "categories: anyone can create" on public.categories for insert to anon with check (true);
+create policy "categories: anyone can update" on public.categories for update to anon using (true) with check (true);
 create policy "categories: anyone can delete" on public.categories for delete to anon using (true);
--- (no UPDATE policy on categories. Deleting is still blocked by the foreign key while tasks use the category.)
+-- (Deleting is still blocked by the foreign key while tasks use the category.)
 
 create policy "tasks: anyone can read"   on public.tasks for select to anon using (true);
 create policy "tasks: anyone can create" on public.tasks for insert to anon with check (true);
@@ -57,7 +59,7 @@ create policy "tasks: anyone can update" on public.tasks for update to anon usin
 create policy "tasks: anyone can delete" on public.tasks for delete to anon using (true);
 
 grant usage on schema public to anon;
-grant select, insert, delete          on public.categories to anon;
+grant select, insert, update, delete  on public.categories to anon;
 grant select, insert, update, delete  on public.tasks      to anon;
 -- Identity columns need their sequences for INSERT to work.
 grant usage, select on all sequences in schema public to anon;

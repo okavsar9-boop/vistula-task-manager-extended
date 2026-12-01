@@ -6,6 +6,7 @@ const state = {
   categories: [],
   tasks: [],
   filters: { categoryId: 'all', status: 'all' },
+  editingCategory: null, // id of the category being renamed, if any
 };
 
 // ---- Helpers ----------------------------------------------------------------
@@ -53,19 +54,45 @@ function renderCategories() {
   renderCategoryList();
 }
 
+function categoryButton(label, action, className, name) {
+  const b = el('button', `btn ${className} small-btn`, label);
+  b.type = 'button';
+  b.dataset.action = action;
+  b.setAttribute('aria-label', `${label} category "${name}"`);
+  return b;
+}
+
 function renderCategoryList() {
   const list = $('category-list');
   list.replaceChildren();
+  $('category-count').textContent = String(state.categories.length);
   for (const c of state.categories) {
     const li = el('li', `cat c${c.id % 6}`);
     li.dataset.id = c.id;
-    li.append(el('span', 'cat-dot'), el('span', 'cat-name', c.name));
-    const del = el('button', 'btn btn-danger small-btn', 'Delete');
-    del.type = 'button';
-    del.setAttribute('aria-label', `Delete category "${c.name}"`);
-    li.append(del);
+    li.append(el('span', 'cat-dot'));
+    if (state.editingCategory === c.id) {
+      const input = el('input', 'cat-input');
+      input.value = c.name;
+      input.maxLength = 50;
+      input.setAttribute('aria-label', `New name for category "${c.name}"`);
+      li.append(input,
+        categoryButton('Save', 'save', 'btn-secondary', c.name),
+        categoryButton('Cancel', 'cancel', 'btn-ghost', c.name));
+    } else {
+      li.append(el('span', 'cat-name', c.name),
+        categoryButton('Edit', 'edit', 'btn-ghost', c.name),
+        categoryButton('Delete', 'delete', 'btn-danger', c.name));
+    }
     list.append(li);
   }
+  const editing = list.querySelector('.cat-input');
+  if (editing) { editing.focus(); editing.select(); }
+}
+
+function groupTitle(text) {
+  const li = el('li', 'group-title', text);
+  li.setAttribute('role', 'presentation');
+  return li;
 }
 
 function renderTasks() {
@@ -73,7 +100,17 @@ function renderTasks() {
   list.replaceChildren();
   list.setAttribute('aria-busy', 'false');
 
+  // The database returns incomplete tasks first, then completed ones.
+  const openCount = state.tasks.filter((t) => !t.completed).length;
+  const doneCount = state.tasks.length - openCount;
+  let lastGroup = null;
+
   for (const t of state.tasks) {
+    const group = t.completed ? 'done' : 'todo';
+    if (group !== lastGroup) {
+      list.append(groupTitle(group === 'todo' ? `To do · ${openCount}` : `Completed · ${doneCount}`));
+      lastGroup = group;
+    }
     // Each category gets a stable colour (6-colour palette in the CSS).
     const colour = `c${t.category_id % 6}`;
     const li = el('li', `task ${colour}${t.completed ? ' done' : ''}`);
@@ -131,6 +168,48 @@ async function safely(action, successMessage) {
   }
 }
 
+// ---- Category actions ---------------------------------------------------------
+const NOT_ENABLED = 'This action is not enabled in the database yet. Run database.sql in Supabase.';
+
+async function saveCategory(category, rawName) {
+  const name = rawName.trim();
+  if (!name) return toast('The category name cannot be empty.', true);
+  if (name === category.name) {
+    state.editingCategory = null;
+    return renderCategoryList();
+  }
+  try {
+    const updated = await api.updateCategory(category.id, name);
+    if (updated.length === 0) throw Object.assign(new Error(NOT_ENABLED), { status: 401 });
+    state.editingCategory = null;
+    await loadCategories();
+    await loadTasks(); // task badges show the new name
+    toast(`Category renamed to "${name}".`);
+  } catch (err) {
+    toast(err.status === 401 || err.status === 403 || err.code === '42501' ? NOT_ENABLED : describeError(err), true);
+  }
+}
+
+async function removeCategory(category) {
+  if (!confirm(`Delete the category "${category.name}"?`)) return;
+  try {
+    const deleted = await api.deleteCategory(category.id);
+    if (deleted.length === 0) throw Object.assign(new Error(NOT_ENABLED), { status: 401 });
+    if (String(state.filters.categoryId) === String(category.id)) state.filters.categoryId = 'all';
+    await loadCategories();
+    await loadTasks();
+    toast(`Category "${category.name}" was deleted.`);
+  } catch (err) {
+    if (err.code === '23503') {
+      toast(`"${category.name}" still has tasks. Move or delete them first.`, true);
+    } else if (err.status === 401 || err.status === 403 || err.code === '42501') {
+      toast(NOT_ENABLED, true);
+    } else {
+      toast(describeError(err), true);
+    }
+  }
+}
+
 // ---- Events -----------------------------------------------------------------
 function bindEvents() {
   $('task-form').addEventListener('submit', (e) => {
@@ -162,30 +241,30 @@ function bindEvents() {
     }, 'Category added');
   });
 
-  $('category-list').addEventListener('click', async (e) => {
-    const btn = e.target.closest('button');
+  // Categories: edit / save / cancel / delete (event delegation on the list)
+  $('category-list').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
     if (!btn) return;
-    const id = Number(btn.closest('.cat').dataset.id);
+    const row = btn.closest('.cat');
+    const id = Number(row.dataset.id);
     const category = state.categories.find((c) => c.id === id);
-    if (!confirm(`Delete the category "${category.name}"?`)) return;
-    try {
-      const deleted = await api.deleteCategory(id);
-      if (deleted.length === 0) {
-        // The request was accepted but the database policy removed nothing.
-        throw new Error('Deleting categories is not enabled in the database yet (see database.sql).');
-      }
-      if (String(state.filters.categoryId) === String(id)) state.filters.categoryId = 'all';
-      await loadCategories();
-      await loadTasks();
-      toast(`Category "${category.name}" was deleted.`);
-    } catch (err) {
-      if (err.code === '23503') {
-        toast(`"${category.name}" still has tasks. Move or delete them first.`, true);
-      } else if (err.status === 401 || err.status === 403 || err.code === '42501') {
-        toast('Deleting categories is not enabled in the database yet (see database.sql).', true);
-      } else {
-        toast(describeError(err), true);
-      }
+    switch (btn.dataset.action) {
+      case 'edit': state.editingCategory = id; renderCategoryList(); break;
+      case 'cancel': state.editingCategory = null; renderCategoryList(); break;
+      case 'save': saveCategory(category, row.querySelector('.cat-input').value); break;
+      case 'delete': removeCategory(category); break;
+    }
+  });
+
+  $('category-list').addEventListener('keydown', (e) => {
+    if (!e.target.matches('.cat-input')) return;
+    const id = Number(e.target.closest('.cat').dataset.id);
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      saveCategory(state.categories.find((c) => c.id === id), e.target.value);
+    } else if (e.key === 'Escape') {
+      state.editingCategory = null;
+      renderCategoryList();
     }
   });
 

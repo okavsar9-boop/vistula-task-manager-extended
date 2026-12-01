@@ -44,21 +44,20 @@
         </form>
       </section>
 
-      <section class="panel">
-        <h2>New category</h2>
+      <section class="panel" aria-labelledby="categories-heading">
+        <div class="panel-head">
+          <h2 id="categories-heading">Categories</h2>
+          <span class="count-pill" id="category-count" aria-label="Number of categories">0</span>
+        </div>
         <form id="category-form" novalidate>
-          <label for="category-name">Name</label>
+          <label for="category-name" class="sr">New category name</label>
           <div class="inline">
-            <input id="category-name" name="name" maxlength="50" required placeholder="e.g. Fitness" autocomplete="off">
+            <input id="category-name" name="name" maxlength="50" required placeholder="Add a category…" autocomplete="off">
             <button class="btn btn-secondary" type="submit">Add</button>
           </div>
         </form>
-      </section>
-
-      <section class="panel">
-        <h2>Categories</h2>
         <ul id="category-list" class="category-list"></ul>
-        <p class="muted small">A category can be deleted only when it has no tasks.</p>
+        <p class="muted small">Create, edit or delete categories. A category that still has tasks cannot be deleted.</p>
       </section>
     </aside>
 
