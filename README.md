@@ -118,5 +118,5 @@ The IDs above (`1`, `2`) exist in the sample data inserted by `database.sql`. Th
 
 ## Pull Requests
 
-- Partner's statistics page: _link to merged Pull Request #1 – to be added_
-- My equivalent contribution to my partner's repository: _link to merged Pull Request – to be added_
+- Partner's statistics page: [Pull Request #1 (merged)](https://github.com/okavsar9-boop/vistula-task-manager-extended/pull/1)
+- My equivalent contribution to my partner's repository: [Pull Request #1 (merged)](https://github.com/vistula-team-project-64613/vistula-task-manager-extended/pull/1)
