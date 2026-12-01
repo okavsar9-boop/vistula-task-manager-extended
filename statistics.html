@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Statistics | Vistula Task Manager</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1>Task Statistics</h1>
+        <p class="muted small">Implemented by student <strong>64613</strong></p>
+      </div>
+    </div>
+    <nav aria-label="Main">
+      <a class="btn btn-ghost" href="index.html">← Back to Task Manager</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Task summary</h2>
+      <dl>
+        <dt>Total tasks</dt><dd id="total">—</dd>
+        <dt>Completed tasks</dt><dd id="completed">—</dd>
+        <dt>Incomplete tasks</dt><dd id="incomplete">—</dd>
+        <dt>Completion percentage</dt><dd id="percentage">—</dd>
+      </dl>
+      <button id="refresh" class="btn btn-primary" type="button">Refresh Statistics</button>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="categories-heading">
+      <h2 id="categories-heading">Tasks by category</h2>
+      <ul id="categories" class="category-list"></ul>
+    </section>
+  </main>
+
+  <script type="module">
+    import { loadConfig, isConfigured, getTasks, getCategories } from './js/api.js';
+
+    const refresh = document.getElementById('refresh');
+    const status = document.getElementById('status');
+    const categoryList = document.getElementById('categories');
+
+    function renderStatistics(tasks, categories) {
+      let completed = 0;
+      const counts = new Map();
+
+      for (const task of tasks) {
+        if (task.completed) completed += 1;
+        counts.set(task.category_id, (counts.get(task.category_id) ?? 0) + 1);
+      }
+
+      const total = tasks.length;
+      const percentage = total === 0 ? 0 : (completed / total) * 100;
+      document.getElementById('total').textContent = total;
+      document.getElementById('completed').textContent = completed;
+      document.getElementById('incomplete').textContent = total - completed;
+      document.getElementById('percentage').textContent = `${percentage.toFixed(1)}%`;
+
+      categoryList.replaceChildren();
+      for (const category of categories) {
+        const item = document.createElement('li');
+        item.className = 'cat';
+        item.textContent = `${category.name}: ${counts.get(category.id) ?? 0}`;
+        categoryList.append(item);
+      }
+
+      if (categories.length === 0) {
+        const item = document.createElement('li');
+        item.textContent = 'No categories yet.';
+        categoryList.append(item);
+      }
+    }
+
+    async function refreshStatistics() {
+      refresh.disabled = true;
+      status.textContent = 'Loading statistics…';
+
+      try {
+        await loadConfig();
+        if (!isConfigured()) throw new Error('Supabase is not configured.');
+
+        const [tasks, categories] = await Promise.all([getTasks(), getCategories()]);
+        renderStatistics(tasks, categories);
+        status.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+      } catch (error) {
+        status.textContent = `Could not load statistics: ${error.message}`;
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+
+    refresh.addEventListener('click', refreshStatistics);
+    refreshStatistics();
+  </script>
+</body>
+</html>
