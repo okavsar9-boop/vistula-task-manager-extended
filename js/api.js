@@ -36,8 +36,9 @@ async function request(method, path, body) {
   if (config.supabaseAnonKey.startsWith('eyJ')) {
     headers.Authorization = `Bearer ${config.supabaseAnonKey}`;
   }
-  // Ask PostgREST to return the changed row so the UI never has to guess.
-  if (method === 'POST' || method === 'PATCH') headers.Prefer = 'return=representation';
+  // Ask PostgREST to return the changed rows so the UI never has to guess
+  // (for DELETE this lets us notice when a security policy deleted nothing).
+  if (method !== 'GET') headers.Prefer = 'return=representation';
 
   onRequest({ method, path: `/rest/v1${path}`, status: 'pending' });
   let res;
@@ -69,6 +70,8 @@ async function request(method, path, body) {
 export const getCategories = () => request('GET', '/categories?select=*&order=name.asc');
 // POST /categories
 export const createCategory = (name) => request('POST', '/categories', { name });
+// DELETE /categories?id=eq.N  (returns the deleted rows; fails with 409 while tasks still use it)
+export const deleteCategory = (id) => request('DELETE', `/categories?id=eq.${Number(id)}`);
 
 // ---- Tasks -----------------------------------------------------------------
 /**

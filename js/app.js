@@ -45,9 +45,27 @@ function renderCategories() {
   const keepTask = taskSel.value;
   fillCategorySelect(taskSel);
   if (keepTask) taskSel.value = keepTask;
+  if (!taskSel.value && taskSel.options.length) taskSel.selectedIndex = 0; // chosen category was deleted
 
   const filterSel = $('filter-category');
   fillCategorySelect(filterSel, { withAll: true, selected: state.filters.categoryId });
+
+  renderCategoryList();
+}
+
+function renderCategoryList() {
+  const list = $('category-list');
+  list.replaceChildren();
+  for (const c of state.categories) {
+    const li = el('li', `cat c${c.id % 6}`);
+    li.dataset.id = c.id;
+    li.append(el('span', 'cat-dot'), el('span', 'cat-name', c.name));
+    const del = el('button', 'btn btn-danger small-btn', 'Delete');
+    del.type = 'button';
+    del.setAttribute('aria-label', `Delete category "${c.name}"`);
+    li.append(del);
+    list.append(li);
+  }
 }
 
 function renderTasks() {
@@ -142,6 +160,33 @@ function bindEvents() {
       await loadCategories();
       $('task-category').value = String(created.id);
     }, 'Category added');
+  });
+
+  $('category-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const id = Number(btn.closest('.cat').dataset.id);
+    const category = state.categories.find((c) => c.id === id);
+    if (!confirm(`Delete the category "${category.name}"?`)) return;
+    try {
+      const deleted = await api.deleteCategory(id);
+      if (deleted.length === 0) {
+        // The request was accepted but the database policy removed nothing.
+        throw new Error('Deleting categories is not enabled in the database yet (see database.sql).');
+      }
+      if (String(state.filters.categoryId) === String(id)) state.filters.categoryId = 'all';
+      await loadCategories();
+      await loadTasks();
+      toast(`Category "${category.name}" was deleted.`);
+    } catch (err) {
+      if (err.code === '23503') {
+        toast(`"${category.name}" still has tasks. Move or delete them first.`, true);
+      } else if (err.status === 401 || err.status === 403 || err.code === '42501') {
+        toast('Deleting categories is not enabled in the database yet (see database.sql).', true);
+      } else {
+        toast(describeError(err), true);
+      }
+    }
   });
 
   $('filter-category').addEventListener('change', (e) => {

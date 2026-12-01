@@ -12,7 +12,7 @@ Task manager with categories, built with plain HTML, CSS and JavaScript, hosted 
 ## Features
 
 - Create, edit, delete tasks and mark them completed / incomplete (data persists in Supabase)
-- Create categories; assign a category to a task and change it later
+- Create and delete categories; assign a category to a task and change it later
 - Category name shown next to every task
 - Filter by category and by completion status, combined (e.g. *incomplete tasks in University*)
 - Filtering is done **by the database** through REST query parameters, not in JavaScript
@@ -77,7 +77,7 @@ where c.id = 1 and t.completed = false;
 ## Security
 
 - `config.json` contains only the **public anon key**, which is designed to be exposed in browser code. No service-role key or database password is stored anywhere in this repository.
-- **Row Level Security** is enabled on both tables. Anonymous users may read/create categories and read/create/update/delete tasks – nothing else (no category update/delete).
+- **Row Level Security** is enabled on both tables. Anonymous users may read/create/delete categories and read/create/update/delete tasks – nothing else (no category update). The foreign key still stops a category from being deleted while it has tasks.
 - All user text is inserted with `textContent`, never `innerHTML`, so it cannot inject HTML/JavaScript.
 - Use a separate Supabase project for this assignment so the earlier assignment's database is untouched.
 
@@ -103,6 +103,7 @@ Base URL: `https://<project-ref>.supabase.co/rest/v1` – every request carries 
 | PATCH | `/tasks?id=eq.1` body `{"category_id":2}` | Move task 1 to category 2 |
 | POST | `/tasks` body `{"title":"Read","category_id":1}` | Create a task |
 | DELETE | `/tasks?id=eq.1` | Delete task 1 |
+| DELETE | `/categories?id=eq.4` | Delete category 4 (only if it has no tasks) |
 
 Example with `curl`:
 
